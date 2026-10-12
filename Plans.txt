@@ -1,0 +1,80 @@
+Plans:
+
+Engine:
+- Modern rendering, audio, and input backend via SDL3 with GPU
+- Modern image and audio formats import/storage
+- Modern pallette data format import (such as .act)
+- More robust Camera controls
+    -- Zoom (optional)
+    -- Pan with/without easing (with multiple built in easing functions to choose from)
+    -- Follow buffer
+    -- Follow specific player
+    -- Move here
+    -- Start here
+    -- etc
+- Support for Player indicators when off-camera
+- Built in player assignment / distinction (no more checking x position to determine who is p1 and p2, etc)
+- Custom variable creation
+- More variable operations (subtraction, multiplication, division,) (including direct comparison of variables. [>, <, >=, <=, ==] )
+- More data available to variables (opponent x, y, etc)
+- More data for DB "check condition" block
+- Cross-up support
+- Dynamic scale, and rotation of players and objects  (probably not as necessary but nice to have)
+- Super / EX Armor functionality support
+- Configurable / Dynamic stage floor Y value
+- Support for flying characters
+- Support for assists
+- Support for partner characters (as seen in Vanguard Princess and FM95...)
+- Support for homing projectiles / player tracking
+- Proper player stage interaction (breakable objects, etc)
+- built-in GPU Shaders for pallette swap, pseudo-3d stage layers, etc
+- loop x&y feature for images in Demos (seriously, wtf enterbrain?)
+- Player Floor Reflection and/or "realtime" shadow on stage floor (or walls, mirrors, etc)
+- Real Crossover / Tag-Team mode (ala Marvel vs Capcom, etc) without omni-player files
+- Stage Select without omni-stages
+- Training Mode
+- Beat-em-Up mode (players turn around when walking backwards, also enables button guard by default)
+- Change Button Guard to be more like Mortal Kombat
+- Options Menu
+- Special Character Intro / Interaction support (Ryu vs Ken fist bump, for example)
+- Mortal Kombat "Freeze" style functionality
+- Upgrade Color Mod to allow animated pallette cycling (eg. fire pallette effect seen in multiple games) and pallette override (such as when a player is frozen, apply a blue pallette)
+- Hidden Characters / Unlockables
+- Savegame (for unlockables mostly)
+- Proper pallette selection
+- Separate Pallettes available for Hitsparks
+- Proper Alpha channel support instead of "use the top left pixel color"
+- Character Select "shape" customization. No more rectangular grid restriction.
+- Player cursors on select screen have own, customizable starting coordinates
+- Proper "VS" *DEMO* screen after player select / before each fight in ALL modes.
+- Marvel vs series / Type Wild style "get up" after round 1 defeat support.
+- Attract Mode
+- TTF and Bitmap font support
+- Antialiased sprite drawing
+- Modern render resolutions (720p, 1080p, 1440p, etc) support, along with Antialised sprite drawing
+- Proper timescale support for slow-mo effects -- also "Normal" and "Turbo" gameplay mode choice
+- Support for status effects (poison, defense down, weaken, silenced, etc) -- not necessary, but fun
+- Object and parent position tracking
+- Object and parent interaction (captain america can lose and pick up his shield, etc)
+- Object spawning by System (pocket fighter jewels, infinity stones, coins, etc) that interact with both players.
+- Separate Hitsparks, dust, etc from Players into a System effects bank, players reference it.
+- Real Victory screen after match in all modes
+- Proper teleport and position swap support (no more "move really fast across the screen while invisible" nonsense)
+- Particle Effects...? maybe...
+- Postprocessing shaders (CRT filter, etc) -- not necessary but cool
+- Cheat codes (because the 90's were awesome)
+- Steam support (achievements, etc)...? maybe...
+
+MAJOR Engine requirements:
+- O.G. FM2nd file import (likely will need a conversion script / utility)
+- Multiplatform support for rollback, engine, and editor. No more windows-only.
+- Free, open source, easy to compile. No enterbrain code or resources.
+- New, actually good, name instead of 2D Fighter Maker 2nd - Turbo
+- ROLLBACK NETCODE support without outside plugins
+- Modern Gamepad support, with remapping
+
+Editor:
+- Hit Junction auto-add (automatically adds a new, properly named, skill to all characters when added to the System list, if needed)
+- Variable renaming / nicknaming
+- Camera "code block"
+- Aseprite/Libresprite file import
