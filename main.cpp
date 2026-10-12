@@ -1,31 +1,56 @@
-#include "vendored/SDL/include/SDL3/SDL.h"
-#define SDL_MAIN_USE_CALLBACKS
-#include <bits/unique_lock.h>
-
-#include "vendored/SDL/include/SDL3/SDL_main.h"
-
-
+#include "include/protos.hpp"
+#include "include/LegacyTypes.hpp"
 struct MyAppState {
     SDL_Window* window = nullptr;
     SDL_GPUDevice* device = nullptr;
 };
-/*SDL_GPUTexture* testTex = nullptr;
-SDL_GPUTextureCreateInfo testTexInfo{
-    .type = SDL_GPU_TEXTURETYPE_2D,
-    .format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM_SRGB,
-    .usage = SDL_GPU_TEXTUREUSAGE_SAMPLER,
-    .width = 125,
-    .height = 229,
-    .layer_count_or_depth = 1,
-    .num_levels = 1,
-};*/
+
+static constexpr SDL_FColor clearColor = {.r = 0,.g = 0,.b = 0,.a = 1.0f};
+static constexpr uint16_t WIN_WIDTH = 640;
+static constexpr uint16_t WIN_HEIGHT = 480;
+
+int main(int argc, char* argv[]) {
+    void* app_state = new(MyAppState);
+    SDL_AppResult res = SDL_AppInit(&app_state,argc,argv);
+
+    if ( res == SDL_APP_CONTINUE) {
+        bool isRunning = true;
+        SDL_Event event;
+        // Main Loop -- this should be handled by the game engine object
+        while (isRunning) {
+            while (SDL_PollEvent(&event)) {
+                if (event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP) {
+                    //Handle input
+                    SDL_Log("Key event");
+                }
+                if (event.type == SDL_EVENT_QUIT) {
+                    res = SDL_AppEvent(app_state,&event);
+                }
+            }
+            if (res == SDL_APP_SUCCESS || res == SDL_APP_FAILURE) {
+                isRunning = false;
+                SDL_Log("User Quit");
+                break;
+            }
+            //Game Update
+
+            //Draw Stuff
+            res = SDL_Gpu_Draw(app_state);
+        }
+    }
+    SDL_AppQuit(app_state,res);
+    SDL_Quit();
+    return 0;
+}
+
 // This function runs once at startup
-SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
+template<typename T>
+SDL_AppResult SDL_AppInit(T** appstate, int argc, char* argv[])
 {
     //SDL_Log("Init");
     MyAppState* myAppState = new MyAppState();
     *appstate = myAppState;
-    myAppState->window = SDL_CreateWindow("Hello, SDL GPU!", 1280,720,0);
+    myAppState->window = SDL_CreateWindow("Hello, SDL GPU!", WIN_WIDTH,WIN_HEIGHT,0);
     /*testTex = SDL_CreateGPUTexture(myAppState->device, );*/
     if (myAppState->window == nullptr) {
         SDL_Log("Couldn't create window: %s", SDL_GetError());
@@ -46,7 +71,8 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char* argv[])
 }
 
 // This function runs when a new event (mouse input, keypresses, etc) occurs
-SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
+template<typename T>
+SDL_AppResult SDL_AppEvent(T* appstate, SDL_Event* event)
 {
     //SDL_Log("Event");
     switch (event->type)
@@ -60,8 +86,9 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
     }
 }
 
-// This function runs once per frame, and is the heart of the application
-SDL_AppResult SDL_AppIterate(void* appstate)
+// This function runs once per frame. Draw stuff here
+template<typename T>
+SDL_AppResult SDL_Gpu_Draw(T* appstate)
 {
     //SDL_Log("Iterate");
     MyAppState* myAppState = static_cast<MyAppState*>(appstate);
@@ -78,7 +105,7 @@ SDL_AppResult SDL_AppIterate(void* appstate)
     if (swapChainTexture != nullptr) {
         SDL_GPUColorTargetInfo colorTargetInfo = {
             .texture = swapChainTexture,
-            .clear_color = SDL_FColor{0.4f,0.6f,0.9f,1.0f},
+            .clear_color = clearColor,
             .load_op = SDL_GPU_LOADOP_CLEAR,
             .store_op = SDL_GPU_STOREOP_STORE,
         };
@@ -91,7 +118,8 @@ SDL_AppResult SDL_AppIterate(void* appstate)
 }
 
 // This function runs once at shutdown
-void SDL_AppQuit(void* appstate, SDL_AppResult result)
+template<typename T>
+void SDL_AppQuit(T* appstate, SDL_AppResult result)
 {
     //SDL_Log("Quit");
     switch (result) {
@@ -110,3 +138,4 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result)
     SDL_DestroyWindow(myAppState->window);
     delete myAppState;
 }
+
