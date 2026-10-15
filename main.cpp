@@ -1,3 +1,4 @@
+#include "include/FileLoader.hpp"
 #include "include/protos.hpp"
 #include "include/LegacyTypes.hpp"
 struct MyAppState {
@@ -10,12 +11,14 @@ static constexpr uint16_t WIN_WIDTH = 640;
 static constexpr uint16_t WIN_HEIGHT = 480;
 
 int main(int argc, char* argv[]) {
-    void* app_state = new(MyAppState);
-    SDL_AppResult res = SDL_AppInit(&app_state,argc,argv);
-
-    if ( res == SDL_APP_CONTINUE) {
+    //void* app_state = new(MyAppState);
+    //SDL_AppResult res = SDL_AppInit(&app_state,argc,argv);
+    FM2DT::FileLoader loader;
+    loader.LoadLegacyPlayerFile(0,"../../test_assets/Gouki.player");
+    /*if ( res == SDL_APP_CONTINUE) {
         bool isRunning = true;
         SDL_Event event;
+
         // Main Loop -- this should be handled by the game engine object
         while (isRunning) {
             while (SDL_PollEvent(&event)) {
@@ -39,7 +42,7 @@ int main(int argc, char* argv[]) {
         }
     }
     SDL_AppQuit(app_state,res);
-    SDL_Quit();
+    SDL_Quit();*/
     return 0;
 }
 
