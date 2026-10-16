@@ -13,7 +13,7 @@
 #include <memory>
 #include "SDL_Types_Interface.hpp"
 #include "fpm/fixed.hpp"
-
+#include "BattleTypes.hpp"
 namespace FM2DT::Turbo{
     using GAMETICK = uint64_t; // Should give players plenty of time to come back from crying
     using FIXED = fpm::fixed_16_16; // Figured I'd bring in the big guns or something idk
@@ -69,6 +69,109 @@ namespace FM2DT::Turbo::FileRecord {
         uint8_t b{0};
         uint8_t a {1}; //ignore for legacy files
     };
+    struct CPUCommandSkill {
+        //Skip 1 Byte
+        // uint8_t pad1{0};
+        uint8_t Direction{};
+        // Skip 1 Byte
+        //uint8_t ContinueFlag{};
+        uint16_t CmdIdx{};
+        uint16_t Timing{};
+    };
+    struct CPUCommand {
+        std::string name;
+        // Skip 2 bytes
+        // uint8_t pad1[2]{};
+        enum class AirBitMask : uint8_t{
+            NONE = 0,
+            SELF = 1 << 0, //the cpu character
+            OTHER = 1 << 1, // the enemy
+        }air_bit_mask{AirBitMask::NONE};
+        uint8_t Probability{};
+        uint16_t IntervalMin{};
+        uint16_t IntervalMax{};
+        // Skip 3 Bytes
+        // uint8_t pad2[3]{};
+        FileRecord::CPUCommandSkill steps[10];
+    };
+    struct CharCommand{};
+    struct HitJunction{};
+    struct CommonImage{};
+    struct CPUStoryEntry {
+        uint32_t bitmask{0};
+        uint8_t CharIDX{0};
+        uint8_t CPU_Level{0};
+        uint8_t EnemyBitmask{0}; // Enemies of this CPU (1 = player). Bit n = enemy n
+        uint16_t StartPos{};
+        //skip 2 bytes
+        //uint8_t pad[2];
+        uint8_t AppearanceTime{};
+        uint8_t AppearanceTimeRand{};
+        uint8_t LifeTarget{0}; // Target Character for Life check for appearance 0 = player
+        uint8_t TargetLifeThresh{}; // Target character's life goes below this...do the thing
+        uint8_t VictoryPtsAwarded{}; // Defeating this CPU gives this many victory points
+        uint8_t LifeIncreaseAmt{}; // Defeating this CPU increases the target character's life by this amount
+        uint8_t SpecialIncreaseAmt{}; // Defeating this CPU increases target special by this amount
+        uint8_t VictoryPtsTarget{}; //Who gets the points
+        uint8_t TimeOverTarget{}; // Who Gets points on Time Over
+        uint8_t TimeOverPtsAwarded{};
+        //skip 5 bytes
+        //uint8_t pad2[5];
+    };
+    struct StoryEntry {
+        enum class EntryType  : uint8_t{
+            FIGHT = 1,
+            DEMO,
+            DIVERGE,
+            END
+        }StoryEntryType{};
+        uint8_t StageIDX{}; // Stage to load for this entry.
+        uint8_t DemoIDX{}; // NOT IN LEGACY STRUCT! Demo to load for this entry.
+        enum class DivergeCondition : uint8_t{
+            UNCONDITIONAL = 0,
+            FRONT_STAGE,
+            LIFE_GAUGE,
+            WON_ALL_FIGHTS
+        }divCond{}; // NOT IN LEGACY STRUCT!
+        uint8_t RoundsAmount{};
+        uint32_t LifeThresh{}; // NOT IN LEGACY STRUCT! Used for divCond == LIFE_GAUGE (char type in legacy)
+        bool LifeCarryOver{false};
+        uint8_t LifeRecoverAmt{}; // Life recovered before the fight (percentage)
+        uint8_t DivergenceJumpCount{}; // Number of story entries to jump
+        enum class FightResult : uint8_t{
+            GAME_OVER = 1,
+            CARRY_OVER
+        }fight_result{}; //NOT IN LEGACY STRUCT
+        uint16_t RoundTime{};
+        uint16_t PlayerStartPosX{};
+        // Skip 2 bytes
+        //uint8_t pad1[2];
+        enum class OptionsFlags : uint8_t{
+            NONE = 0,
+            SHOW_ROUND_NUM = 1 << 0,
+            SHOW_HP = 1 << 1,
+            ENABLE_WALLS = 1 << 2
+        }options{OptionsFlags::NONE};
+        // Skip 3 bytes
+        //uint8_t pad2[3];
+        uint8_t TimeOverTarget{};
+        uint8_t TimeOverPoints{};
+        enum class POINT_TARGET_ON_DEFEAT : uint8_t {
+            CHAR_HIT_LAST = 0,
+            PLAYER = 1,
+            CPU1,
+            CPU2,
+            CPU3,
+            CPU4,
+            CPU5,
+            CPU6,
+            CPU7,
+        }Points_CPU_WINS_Target{}; // Enemy that gets points when player defeated by CPU
+        uint8_t CPU_WINS_Points{};
+        // Skip 4 bytes
+        //uint8_t pad3[4];
+        CPUStoryEntry CPU_Opponents[7];
+    };
 }
 #pragma pack(pop)
 
@@ -76,6 +179,7 @@ namespace FM2DT::Turbo::Runtime {
     struct ImageHeader;
     //struct Sound;
     using Sound = uint32_t;
+
     struct Skill {
         SkillType skill_type{SkillType::EMPTY};
         uint16_t param1{0}; //Wait time for Images, else X Cursor position
@@ -146,7 +250,8 @@ namespace FM2DT::Turbo::Runtime {
     struct Character {
         using SkillIndex = uint16_t;
         Core _core;
-        uint8_t padding[10]{};
+        //skip 10 bytes
+        //uint8_t padding[10]{};
         //cpu commands (100)
         //character commands (100)
         //hit junctions (200)
@@ -175,17 +280,124 @@ namespace FM2DT::Turbo::Runtime {
         SkillIndex CharSelPic{};
         SkillIndex StageFacePic{};
         SkillIndex SHD{}; //R1
-        uint8_t pad_a[38]{};
+        //skip 38 bytes
+        //uint8_t pad_a[38]{};
         uint16_t Age{};
-        uint8_t pad_b[2]{};
+        //skip 2 bytes
+        //uint8_t pad_b[2]{};
         uint8_t Gender{};
-        uint8_t pad_c[1727]{};
-        int32_t unknownA{};
-        uint8_t pad_d[9]{};
+        //Skip 1727 bytes
+        //uint8_t pad_c[1727]{};
+        //skip 4 bytes
+        //int32_t unknownA{};
+        //Skip 9 bytes
+        //uint8_t pad_d[9]{};
         uint16_t SideHP_YPos{};
         uint16_t NearDist{};
         int8_t ShaveRatio{};
-        
+        int8_t LifeRevThresh{};
+        int8_t LifeRevCorrect{};
+        int8_t CharRevision{};
+        int8_t GuardButton{};
+        uint32_t LifeGaugeMax{};
+        uint32_t SpecialGaugeMax{}; // amount of gauge that represents 1 stock
+        uint32_t SpecialStockMax{};
+        enum class OptionFlags : uint32_t {
+            NONE = 0,
+            AUTOGUARD_NEUTRAL = 1,
+            AIR_GUARD = 1 << 1,
+            BUTTON_GUARD = 1 << 3,
+        }iOptionFlags{OptionFlags::NONE};
+        // skip 4 bytes (padding)
+        //uint8_t pad_e[4]{};
+        int16_t SpecialGaugeIncreaseOnATK{};
+        int16_t SpecialGaugeIncreaseOnHIT{};
+        uint8_t StartingStock{};
+        //skip 2 bytes
+        //uint8_t pad_f[2]{};
+        //skip 4 bytes
+        //uint8_t storyEntrySectionStart[4]{};
+        // Size mismatch vs Legacy due to removal of padding and rework of internal types. Route data accordingly during loading.
+        FileRecord::StoryEntry StoryEntries[100]{};
+        // Skip 1 Byte
+        // uint8_t sectionI{};
+        // Skip 0x1191 bytes for some reason...
+        // uint8_t pad_g[0x1191]{};
+        // Skip 8
+        // uint8_t pad_h; //1
+        // uint8_t pad_i[3]; //3
+        // int32_t unkn1{};//4
+        // Skip 0xb
+        // uint8_t pad_j[0xb]{};
+        // Skip 4
+        // int32_t unkn2{};
+        // Skip 3
+        // uint8_t pad_k[3]{};
+        uint32_t Wins{};
+        uint32_t Losses{};
+        EngineObject* playerEngineObject{nullptr};
+        EngineObject* lastOpponent{nullptr};
+        EngineObject* LastAttacker{nullptr}; // Int in legacy struct / code
+        uint32_t ComboCount{};
+        uint32_t Health{};
+        uint32_t LifeFraction{}; // 1/1000 of LifeMax, computed at time over to determine winner.
+        bool showLifeBarOnPlayer{false};
+        uint32_t LifeMax{1};
+        uint32_t SpecialTokens{};
+        uint32_t SpecialGuage{}; // Fractional fill of current Stock
+        uint32_t SpecialMax{}; // Size of one Stock in battle, Copy of SpecialGaugeMax
+        uint32_t RedDamage{};
+        uint32_t RedDamageDelay{}; // Time threshold to display red damage
+        enum class HitFlags {
+            NONE = 0,
+            PLAYER_ATK_HIT = 1,
+            PLAYER_THROW = 2,
+        }hit_flags{HitFlags::NONE};
+        uint32_t HitsRecv{}; // Hits received this frame
+        //skip 4 bytes (no spawn trigger int....)
+        //uint32_t SpawnTriggered{}; // Set to 20 when player spawns. For some reason.
+        // Skip 1 byte
+        // uint8_t pad_l{};
+        // Skip 4 bytes
+        // int32_t unkn3{};
+        // Skip 1 Byte
+        // uint8_t pad_m{};
+        // Skip 2 Bytes
+        // uint16_t unkn4{};
+        int32_t CurrentX{};
+        int32_t CurrentY{};
+        int32_t PushBackX{};
+        int32_t Facing{};
+        int32_t TargetFacing{};
+        uint32_t lastCMD_IDX{}; //1-based for some reason I guess
+        // Skip 4 bytes
+        // uint8_t pad_n[4]{};
+        bool isCPU{false};
+        uint32_t CPU_Level{};
+        uint32_t CPU_Mode{}; // Test play cpu setting. 1 = normal
+        EngineObject* NearestEnemy{nullptr};
+        // Skip 8 bytes
+        /*int32_t spawnClear1{};
+        int32_t spawnClear2{};*/
+        uint32_t CPU_CMD_IDX{};
+        uint32_t CPU_STEP_Delay{};
+        uint32_t CPU_CMD_Timer{};
+        uint32_t CPU_Step_IDX{};
+        // Skip 8 bytes (online data stuff)
+        uint32_t iOnlineLag{};
+        uint32_t iInputBufferPos{};
+        Battle::CancelBlock currCancelBlock{};
+        /*uint8_t CancelType{};
+        enum class CancelFlags : uint8_t {
+            FAIL = 0,
+            HIT = 1,
+            UNCOND = 2,
+            SKILL_LEVEL = 8,
+        }CancelFlags{CancelFlags::FAIL};
+        uint8_t CancelLevelMin{};
+        uint16_t CancelLevelIDX{};
+        uint8_t CancelLevelMax{};*/
+
     };
 }
 #endif //INC_2DFM2ND_TURBO_TYPES_HPP

@@ -29,6 +29,7 @@ add_executable(${PROJECT_NAME} main.cpp
         include/GameEngine.hpp
         include/protos.hpp
         include/LegacyTypes.hpp
-        include/FileLoader.hpp)
+        include/FileLoader.hpp
+        include/BattleTypes.hpp)
 
 target_link_libraries(${PROJECT_NAME}  PRIVATE SDL3::SDL3 fpm)
