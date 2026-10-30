@@ -88,10 +88,10 @@ namespace FM2DT::Legacy::FileRecord {
     typedef struct kgtImageHeader kgtImageHeader;
 
     struct kgtPallette {   /* size 0x4: one palette colour as stored in the KGT files (B, G, R, 1) */
-        int8_t cBlue;                                                    /* 0x0000 */ /* blue, 0-255 */
-        int8_t cGreen;                                                   /* 0x0001 */ /* green, 0-255 */
-        int8_t cRed;                                                     /* 0x0002 */ /* red, 0-255 */
-        int8_t cUnk03;                                                   /* 0x0003 */ /* always 1 in the files */
+        uint8_t cBlue;                                                    /* 0x0000 */ /* blue, 0-255 */
+        uint8_t cGreen;                                                   /* 0x0001 */ /* green, 0-255 */
+        uint8_t cRed;                                                     /* 0x0002 */ /* red, 0-255 */
+        uint8_t cUnk03;                                                   /* 0x0003 */ /* always 1 in the files */
     };
 
     struct kgtImageHeader {

@@ -14,10 +14,11 @@
 #include "SDL_Types_Interface.hpp"
 #include "fpm/fixed.hpp"
 #include "BattleTypes.hpp"
+
 namespace FM2DT::Turbo{
     using GAMETICK = uint64_t; // Should give players plenty of time to come back from crying
     using FIXED = fpm::fixed_16_16; // Figured I'd bring in the big guns or something idk
-    enum class GameModes {
+    enum class GameMode {
         STORY = 0,
         VS_SINGLE,
         VS_TEAM,
@@ -25,7 +26,16 @@ namespace FM2DT::Turbo{
         TRAINING,
         SURVIVAL,
     };
-    enum class SkillType : uint8_t {
+    enum class ObjectType : int8_t{
+        PLAYER = 0,
+        STORY,
+        SYSTEM,
+        DEMO,
+        STAGE,
+        CHARACTER,
+        ENGINE_OBJ_TYPES_SIGNED = -1,
+    };
+    /*enum class SkillType : uint8_t {
         EMPTY = 0, //0x00 empty/start of skill
         M = 1, //0x01
         DS = 2, //0x02
@@ -53,7 +63,7 @@ namespace FM2DT::Turbo{
         COLMOD = 35,//0x23
         COM = 36, //0x24
         AI = 37, //0x25
-    };
+    };*/
 }
 #pragma pack(push,1)
 namespace FM2DT::Turbo::FileRecord {
@@ -94,9 +104,26 @@ namespace FM2DT::Turbo::FileRecord {
         // uint8_t pad2[3]{};
         FileRecord::CPUCommandSkill steps[10];
     };
-    struct CharCommand{};
-    struct HitJunction{};
-    struct CommonImage{};
+    struct CharCommand {
+        char _name[30];                                               /* 0x0000 */ /* command name */
+       // BYTE pad_001e[0x2];                                            /* 0x001e */ /* unknown */
+        uint16_t shCommandTime;                                           /* 0x0020 */ /* frames allowed for the whole input (unsigned); above 29 the input buffer is cleared once it is entered */
+        uint16_t shAirCommandSet;                                         /* 0x0022 */ /* skill started in the air (0 = none) */
+        uint16_t shStandNearCommandSet;                                   /* 0x0024 */ /* skill started standing within kgt_character_struct.shNearDistance of the enemy */
+        uint16_t shStandFarCommandSet;                                    /* 0x0026 */ /* skill started standing farther away */
+        uint16_t shCrouchedCommandSet;                                    /* 0x0028 */ /* skill started crouching */
+        uint16_t shCommandInputs[10];                                     /* 0x002a */ /* Byte 1: Right digit: Arrow - 0 for 'free', 1 for dot, 09 for up right, 0A-0D for multi-arrows starting at left.   Leftt-digit: Buttons A through D are stored in the left digit, bitmask-style. Byte 2: Left-digit -  Continue to next input = +0x30 End at this input = +0x20 No repeat/hold/black button = +0x00 Repeat = +0x40 Hold = +0x80 Black = +0xC0  Right-digit: Buttons E (binary 1) and F (binary 2) */
+        uint16_t shCommandInputTimings[10];
+    };
+    struct HitJunction {
+        uint16_t shAllotmentIdx;                                          /* 0x0000 */ /* skill the hit junction jumps to */
+        uint16_t shSparkIdx;
+    };
+    struct CommonImage {
+        uint16_t Number;                                               /* 0x0000 */ /* image number */
+        int16_t xOffs;                                             /* 0x0002 */ /* x offset */
+        int16_t yOffs;
+    };
     struct CPUStoryEntry {
         uint32_t bitmask{0};
         uint8_t CharIDX{0};
@@ -172,16 +199,46 @@ namespace FM2DT::Turbo::FileRecord {
         //uint8_t pad3[4];
         CPUStoryEntry CPU_Opponents[7];
     };
+
+
 }
 #pragma pack(pop)
 
 namespace FM2DT::Turbo::Runtime {
-    struct ImageHeader;
+    struct ImageHeader /*{
+        std::vector<uint8_t> image_data;
+        uint32_t width{};
+        uint32_t height{};
+        enum class Flags : uint8_t {
+            private_pal = 1 << 0,
+        } flags{0};
+        uint32_t iSize{};
+    }*/;
     //struct Sound;
-    using Sound = uint32_t;
-
+    //using Sound = uint32_t;
+    struct WavObj {
+        std::vector<uint8_t> waveData;
+        uint32_t waveSize{};
+        uint32_t numBuffers{};
+        uint32_t currentBufferIdx{};
+        std::vector<SDL_AudioStream> buffers; //numBuffers size
+    };
+    struct Sound {
+        std::vector<uint8_t> Alloc{}; //Sound data from file
+        char name[32]{};
+        uint32_t soundSize{};
+        WavObj* soundObj{nullptr}; //Replace with sound object from file.
+        enum class Flags : uint8_t {
+            STOP_ALL = 0,
+            WAV,
+            MIDI,
+            OTHER,
+            LOOP = 16
+        }flags{};
+        //skip 1 byte (cd track....stupid crap)
+    };
     struct Skill {
-        SkillType skill_type{SkillType::EMPTY};
+        Battle::ScriptStep::type skill_type{Battle::ScriptStep::type::EMPTY};
         uint16_t param1{0}; //Wait time for Images, else X Cursor position
         uint16_t param2{0}; //Y Cursor position
         uint8_t param3{0}; // x step between ui marks
@@ -191,15 +248,15 @@ namespace FM2DT::Turbo::Runtime {
     struct Core {
         std::string signature;
         std::string name;
-        std::vector<FileRecord::SkillHeader> skill_headers;
-        std::vector<Skill> skill_steps;
-        std::vector<ImageHeader> image_headers;
+        std::vector<Turbo::FileRecord::SkillHeader> skill_headers;
+        std::vector<Turbo::Runtime::Skill> skill_steps;
+        std::vector<Turbo::Runtime::ImageHeader> image_headers;
         /*
          * color_palettes should consist of 8x256entry palettes and 1x64entry palette.
          * This could change later based on desire/need
          */
-        std::vector<std::vector<FileRecord::Palette>> color_palettes;
-        std::vector<uint32_t> sounds; //TODO Implement Sound struct properly
+        std::vector<std::vector<Turbo::FileRecord::Palette>> color_palettes; //Basically a map of palettes
+        std::vector<uint32_t> sounds;
         uint32_t sound_bank_index;
         bool isLoaded{false};
         uint32_t actionsCount{0};
@@ -208,8 +265,82 @@ namespace FM2DT::Turbo::Runtime {
     };
 
     struct EngineObject {
-        int32_t idx;
-
+        int32_t idx{};
+        uint32_t depth{};
+        int32_t PosX{};
+        int32_t PosY{};
+        enum class DrawFlag: int32_t {
+            SYS_IMG = -1,
+            NOTHING = 0,
+        } DrawFlag{DrawFlag::NOTHING};
+        enum class Line: uint8_t {
+            plane = 1 << 0, //which plane it's on.
+            line_switch_in_progress = 1 << 1,
+        }line{};
+        int32_t xMov{};
+        int32_t yMov{};
+        int32_t xGrav{};
+        int32_t yGrav{};
+        enum class Flags: uint32_t {
+            PARENT = 0x20000000,
+            NOT_ABSOLUTE = 0x40000000,
+            NO_R1 = 0x80000000,
+        } flags{};
+        uint16_t CurrentScriptStepIDX{};
+        uint16_t CurrentSkillIDX{};
+        uint16_t HitJunctionIDX{};
+        uint16_t WaitFramesRemaining{};
+        uint16_t HitStop{};
+        uint8_t ColorR{};
+        uint8_t ColorG{};
+        uint8_t ColorB{};
+        uint8_t ColorA{};
+        enum class BlendType: uint8_t {
+            normal = 0,
+            half,
+            additive,
+            subtractive,
+            alpha
+        } blendType{BlendType::normal};
+        int32_t yGround{};
+        bool FacingLeft{};
+        uint32_t ParentEngineObjIDX{};
+        uint32_t DS_LandingSkillIDX{};
+        uint32_t DS_GuardedSkillIDX{};
+        uint32_t DS_AttackHitSkillIDX{};
+        uint32_t DS_WallHitSkillIDX{};
+        uint32_t DS_InOffsetSkillIDX{};
+        uint32_t DS_ThrowSkillIDX{};
+        uint8_t LoopCount{};
+        uint32_t LoopTargetSkill{};
+        uint32_t LoopContinueSkill{};
+        uint32_t LoopReturnSkill{};
+        Skill *FA_BOXES[20]{};
+        Skill *FD_BOXES[20]{};
+        Skill *ActiveHitJunction{};
+        int16_t ParentOffsetX{};
+        int16_t ParentOffsetY{};
+        int16_t VarA{};
+        int16_t VarB{};
+        int16_t VarC{};
+        int16_t VarD{};
+        int16_t VarE{};
+        int16_t VarF{};
+        int16_t VarG{};
+        int16_t VarH{};
+        int32_t VarI{};
+        int32_t VarJ{};
+        int32_t VarK{};
+        int32_t VarL{};
+        int32_t VarM{};
+        int32_t VarN{};
+        int32_t VarO{};
+        int32_t VarP{};
+        uint8_t AfterImage_IDX{};
+        int32_t ProcessStep{};
+        uint32_t PlayerIDX{};
+        ObjectType objType{};
+        EngineObject* parent{nullptr};
     };
     struct RGBA_Pixel {
         uint8_t r;
@@ -218,7 +349,7 @@ namespace FM2DT::Turbo::Runtime {
         uint8_t a; // Set to 1 for legacy palettes
     };
     struct ImageHeader {
-        std::vector<RGBA_Pixel> pixels;
+        std::vector<uint8_t> imgData;
         uint32_t iWidth{0};
         uint32_t iHeight{0};
         uint32_t iFlags{0};
@@ -227,7 +358,7 @@ namespace FM2DT::Turbo::Runtime {
             return (w >= 0 && h >= 0);
         }
         [[nodiscard]] uint32_t GetSize() const {
-            return (pixels.size() * sizeof(RGBA_Pixel));
+            return (imgData.size() * sizeof(uint8_t));
         }
         ImageHeader(const int32_t& wdth, const int32_t& hght) {
             if (!CheckLegacyImageDims(wdth, hght)) {
@@ -253,9 +384,14 @@ namespace FM2DT::Turbo::Runtime {
         //skip 10 bytes
         //uint8_t padding[10]{};
         //cpu commands (100)
-        //character commands (100)
+        Turbo::FileRecord::CPUCommand cpuCommands[100]{};
+        //Character Commands (100)
+        Turbo::FileRecord::CharCommand characterCommands[100]{};
         //hit junctions (200)
+        Turbo::FileRecord::HitJunction hitJunctions[200]{};
         //common images (200)
+        Turbo::FileRecord::CommonImage commonImages[200]{};
+
         SkillIndex standing{};
         SkillIndex Forward{};
         SkillIndex Backward{};
