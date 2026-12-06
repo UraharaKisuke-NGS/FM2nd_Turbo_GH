@@ -1,4 +1,4 @@
-2D Fighter Maker 2nd modernization project....github repo and stuff...
+2D Fighter Maker 2nd modernization project....repo...thing
 
 Should build fine.
 
