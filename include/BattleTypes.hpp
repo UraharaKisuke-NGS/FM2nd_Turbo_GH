@@ -282,7 +282,7 @@ namespace FM2DT::Turbo::Battle {
             HIT = 1,
             UNCOND = 2,
             SKILL = 1 << 3, //if unset/0 then use skill level
-        }CancelTypes{CancelTypes::FAIL};
+        }cancel_types{CancelTypes::FAIL};
         uint8_t CancelLevelMin{};
         uint16_t CancelSkillIDX{}; // if CancelTypes::SKILL bit is 0, use CancelLevelIDX
         uint8_t CancelLevelMax{};
@@ -339,17 +339,17 @@ namespace FM2DT::Turbo::Battle {
             SMOOTH = 1,
             BLINKING,
             RANDOM
-        }FlashType{};
-        int8_t Red{};
-        int8_t Green{};
-        int8_t Blue{};
-        uint8_t Alpha{};
-        uint8_t TimeRemaining{};
-        int8_t baseRed{};
-        int8_t baseGreen{};
-        int8_t baseBlue{};
-        uint8_t baseAlpha{};
-        uint8_t Duration{};
+        }flashType{};
+        uint32_t Red{};
+        uint32_t Green{};
+        uint32_t Blue{};
+        uint32_t Alpha{};
+        uint32_t TimeRemaining{};
+        uint32_t baseRed{};
+        uint32_t baseGreen{};
+        uint32_t baseBlue{};
+        uint32_t baseAlpha{};
+        uint32_t Duration{};
     };
 /* colour flash state (script command EB) of a character (kgt_character_struct.flash); the system and
    stage copies are the gi*Flash* globals below.  iType 1 smooth, 2 blinking, 3 random; iBase*: the

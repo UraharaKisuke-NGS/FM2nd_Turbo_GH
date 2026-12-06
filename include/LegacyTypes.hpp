@@ -217,7 +217,239 @@ namespace FM2DT::Legacy::FileRecord {
         uint8_t cDoing;                                                   /* 0x0020 */ /* flags: bit 0 = the reaction is guarded */
         BYTE pad_0021[0x3];                                            /* 0x0021 */ /* unknown */
     };
+    struct kgtSound {
+        /* size 0x2a: one sound of a KGT file (wave, MIDI or CD track) */
+        uint32_t pAlloc{};                                                 /* 0x0000 */ /* sound data read from the file */
+        char szName[32]{};                                               /* 0x0004 */ /* sound name */
+        union {
+            uint32_t iSize{};                                               /* 0x0024 */ /* size of the sound data in the file */
+            uint32_t pWav;                                             /* 0x0024 */ /* replaced by the loaded wave object */
+        };
+        uint8_t cFlags{};                                                   /* 0x0028 */ /* low nibble: 0 stop all sounds, 1 wave, 2 MIDI, 3 CD audio; 0x10 loop */
+        uint8_t cCdTrack{};                                                 /* 0x0029 */ /* CD audio track */
+    };
 
+    struct kgtCore {
+        uint8_t cSignature[16];                                         /* 0x0000 */ /* the 16-byte file signature ("2DKGT2G" / "2DKGT2K", gszFileSignatures), read by the iOpen*File loaders before bReadKgtCore and not checked */
+        char szName[256];                                              /* 0x0010 */ /* name: game title (system file), character name (shown in netplay), demo/stage name */
+        Legacy::FileRecord::kgtSkillHeader pSkillsAlloc[1024];                                 /* 0x0110 */ /* skills, iActionsCount entries */
+        uint32_t pSkillScriptsAlloc;                                 /* 0x0114 */ /* script steps of all skills (kgtSkillHeader.shStartingStepIdx indexes it) */
+        uint32_t pImageHeaders;                                /* 0x0118 */ /* images, iImagesCount entries */
+        kgtPallette kgtPalettes[256];                                  /* 0x011c */ /* 8 colour palettes of 0x108 entries (0x2100 bytes read as one block, so the next 8 members are its continuation); colour n starts at kgtPalettes + n * 0x108 */
+        kgtPallette kgtUnk051C[256];                                   /* 0x051c */ /* part of kgtPalettes */
+        kgtPallette kgtUnk091C[256];                                   /* 0x091c */ /* part of kgtPalettes */
+        kgtPallette kgtUnk0D1C[256];                                   /* 0x0d1c */ /* part of kgtPalettes */
+        kgtPallette kgtUnk111C[256];                                   /* 0x111c */ /* part of kgtPalettes */
+        kgtPallette kgtUnk151C[256];                                   /* 0x151c */ /* part of kgtPalettes */
+        kgtPallette kgtUnk191C[256];                                   /* 0x191c */ /* part of kgtPalettes */
+        kgtPallette kgtUnk1D1C[256];                                   /* 0x1d1c */ /* part of kgtPalettes */
+        kgtPallette kgtUnk211C[64];                                    /* 0x211c */ /* end of kgtPalettes */
+        uint32_t pkgtSounds;                                         /* 0x221c */ /* sounds, iSoundsCount entries */
+        int iWavBank;                                                  /* 0x2220 */ /* row of gpWavs for these sounds: 0 system, 1 demo, 2 stage, 3 + player */
+        int bLoaded;                                                   /* 0x2224 */ /* 1 once the file has been read; vFreeKgtCore frees only then */
+        int iActionsCount;                                             /* 0x2228 */ /* number of skills */
+        int iImagesCount;                                              /* 0x222c */ /* number of images */
+        int iSoundsCount;                                              /* 0x2230 */ /* number of sounds */
+    };
+    struct kgtCharacter {
+        Legacy::FileRecord::kgtCore kgtCore;                                              /* 0x0000 */ /* the file's common part */
+        uint32_t dpidOnline;                                              /* 0x2234 */ /* netplay: DirectPlay id using this slot */
+        int iOnlineState;                                              /* 0x2238 */ /* slot in use: 0 free, 1 active, 2 remote peer joined */
+        uint8_t pad_223c[0xa]{};                                            /* 0x223c */ /* unknown */
+        FileRecord::kgtCpuCommand kgtCpuCommands[100]{};                             /* 0x2246 */ /* CPU commands (iCpuCommandIdx is 1-based) */
+        FileRecord::kgtCharacterCommand kgtCommands[100]{};                          /* 0x4da2 */ /* commands (input sequences) */
+        FileRecord::kgtCharacterHitJunction kgtHitJunctions[200]{};                  /* 0x6daa */ /* hit junction table */
+        FileRecord::kgtCommonImage kgtCommonImages[200]{};                           /* 0x70ca */ /* common images */
+        uint16_t shSkillIdxStanding;                                      /* 0x757a */ /* skill: standing */
+        uint16_t shSkillIdxForward;                                       /* 0x757c */ /* skill: walking forward */
+        uint16_t shSkillIdxBackward;                                      /* 0x757e */ /* skill: walking backward */
+        uint16_t shSkillIdxJumpUp;                                        /* 0x7580 */ /* skill: jumping straight up */
+        uint16_t shSkillIdxFrontJump;                                     /* 0x7582 */ /* skill: jumping forward */
+        uint16_t shSkillIdxBackJump;                                      /* 0x7584 */ /* skill: jumping backward */
+        uint16_t shSkillIdxFalling;                                       /* 0x7586 */ /* skill: falling */
+        uint16_t shSkillIdxMidCrouch;                                     /* 0x7588 */ /* skill: crouching down */
+        uint16_t shSkillIdxCrouching;                                     /* 0x758a */ /* skill: crouching */
+        uint16_t shSkillIdxStandFromCrouch;                               /* 0x758c */ /* skill: standing up */
+        uint16_t shSkillIdxCrouchAdvance;                                 /* 0x758e */ /* skill: crouch walking forward */
+        uint16_t shSkillIdxCrouchRetreat;                                 /* 0x7590 */ /* skill: crouch walking backward */
+        uint16_t shSkillIdxTurnStanding;                                  /* 0x7592 */ /* skill: turning around standing */
+        uint16_t shSkillIdxTurnCrouching;                                 /* 0x7594 */ /* skill: turning around crouching */
+        uint16_t shSkillIdxButtonGuardStand;                              /* 0x7596 */ /* skill: guard button, standing */
+        uint16_t shSkillIdxButtonGuardCrouch;                             /* 0x7598 */ /* skill: guard button, crouching */
+        uint16_t shSkillIdxButtonGuardAir;                                /* 0x759a */ /* skill: guard button, in the air */
+        uint16_t shSkillIdxStart;                                         /* 0x759c */ /* skill: round start */
+        uint16_t shSkillIdxVictory;                                       /* 0x759e */ /* skill: victory */
+        uint16_t shSkillIdxLoss;                                          /* 0x75a0 */ /* skill: defeat (KO) */
+        uint16_t shSkillIdxDraw;                                          /* 0x75a2 */ /* skill: draw */
+        uint16_t shSkillIdxCharSelectPic;                                 /* 0x75a4 */ /* skill: character select picture */
+        uint16_t shSkillIdxStageFacePic;                                  /* 0x75a6 */ /* skill: face shown in the battle UI */
+        uint16_t shSkillIdxR1;                                            /* 0x75a8 */ /* skill: run as an extra object next to the player (if not empty) */
+        uint8_t pad_75aa[0x26];                                           /* 0x75aa */ /* more built-in skill numbers, not used by the code */
+        int16_t shAge;                                                   /* 0x75d0 */ /* profile: age */
+        uint8_t pad_75d2[0x2];                                            /* 0x75d2 */ /* unknown */
+        uint8_t cGender;                                                  /* 0x75d4 */ /* profile: gender */
+        uint8_t pad_75d5[0x6bf];                                          /* 0x75d5 */ /* profile text etc., not used by the code */
+        int32_t iUnk7C94;                                                  /* 0x7c94 */ /* not used by the code */
+        uint8_t cUnk7C98[9];                                              /* 0x7c98 */ /* not used by the code */
+        int16_t shYPosOfSideHp;                                          /* 0x7ca1 */ /* y offset of the small life bar over story mode CPU opponents */
+        int16_t shNearDistance;                                          /* 0x7ca3 */ /* distance (pixels) within which the 'stand near' skill of a command is used */
+        int8_t cShaveRatio;                                              /* 0x7ca5 */ /* damage taken through guard (shaving), percent of the attack power */
+        int8_t cLifeRevThreshold;                                        /* 0x7ca6 */ /* life percent at or below which damage is reduced by cLifeRevCorrection */
+        int8_t cLifeRevCorrection;                                       /* 0x7ca7 */ /* percent of the damage taken below cLifeRevThreshold (formerly short story_mode_step_b) */
+        int8_t cCharacterRev;                                            /* 0x7ca8 */ /* combo damage reduction per hit already taken, percent */
+        int8_t cGuardButton;                                             /* 0x7ca9 */ /* guard button (input bit 4 + n) */
+        union {
+            struct {
+                int16_t shLifeGaugeMax;                                  /* 0x7caa */ /* low word of dwLifeGaugeMax */
+                int8_t cUnk7CAC[2];                                      /* 0x7cac */ /* high word of dwLifeGaugeMax */
+                int16_t shSpecialGaugeMax;                               /* 0x7cae */ /* low word of iSpecialGaugeMax */
+                int8_t cUnk7CB0[2];                                      /* 0x7cb0 */ /* high word of iSpecialGaugeMax */
+            };
+            struct {
+                uint32_t dwLifeGaugeMax;                                  /* 0x7caa */ /* maximum life (file value, copied to iLifeMax) */
+                int32_t iSpecialGaugeMax;                                  /* 0x7cae */ /* size of one special gauge stock (copied to iSpecialMax) */
+            };
+        };
+        int32_t iSpecialStockMax;                                          /* 0x7cb2 */ /* maximum number of stocks (copied to iStockMax) */
+        int32_t iOptionFlags;                                              /* 0x7cb6 */ /* character options: 1 auto guard when no direction is held, 2 guard in the air, 8 guard button mode (no automatic turning) */
+        uint8_t pad_7cba[0x4];                                            /* 0x7cba */ /* unknown */
+        int16_t shSpecialGaugeIncreaseOnAttack;                          /* 0x7cbe */ /* special gauge gained when hitting */
+        int16_t shSpecialGaugeIncreaseOnHit;                             /* 0x7cc0 */ /* special gauge gained when being hit */
+        uint8_t cStartingStock;                                           /* 0x7cc2 */ /* stocks at the start of a game */
+        uint8_t pad_7cc3[0x2];                                            /* 0x7cc3 */ /* unknown */
+        uint8_t cStorySectionStart[4];                                    /* 0x7cc5 */ /* start of the 0x507c-byte story section read by iOpenCharacterFile (zeros) */
+        FileRecord::kgtStoryEntry kgtStoryEntries[100];                            /* 0x7cc9 */ /* story mode entries */
+        uint8_t cSectionI;                                                /* 0xcd41 */ /* start of the next 0x11ac-byte section read by iOpenCharacterFile (zeros by default) */
+        uint8_t pad_cd42[0x1191];                                         /* 0xcd42 */ /* rest of that section */
+        uint8_t cUnkDED3;                                                 /* 0xded3 */ /* not used by the code */
+        uint8_t pad_ded4[0x3];                                            /* 0xded4 */ /* unknown */
+        int32_t iUnkDED7;                                                  /* 0xded7 */ /* not used by the code */
+        uint8_t pad_dedb[0xb];                                            /* 0xdedb */ /* unknown */
+        int32_t iUnkDEE6;                                                  /* 0xdee6 */ /* not used by the code (Ghidra guessed a player/CPU flag) */
+        uint8_t pad_deea[0x3];                                            /* 0xdeea */ /* unknown */
+        uint32_t iWins;                                                     /* 0xdeed */ /* rounds won (W: in the hit-judge display) */
+        uint32_t iLosses;                                                   /* 0xdef1 */ /* set to 1 when knocked out (L: in the hit-judge display) */
+        uint32_t pkgtoSelf;                                   /* 0xdef5 */ /* the player's engine object */
+        uint32_t pLastOpponent;                               /* 0xdef9 */ /* object last in hit/guard contact with it: the last attacker, used for story win points */
+        uint32_t iLastAttacker;                                             /* 0xdefd */ /* kgtEngineObject * (as int) that last hit it; used to push it back at the screen edge */
+        uint32_t iComboCount;                                               /* 0xdf01 */ /* hits taken in the current combo (damage reduction, combo counter) */
+        int32_t iHealth;                                                   /* 0xdf05 */ /* life */
+        int32_t iLifePermille;                                             /* 0xdf09 */ /* life in 1/1000 of iLifeMax, computed at time over to find the winner */
+        union {
+            struct {
+                int16_t shShowLife;                                      /* 0xdf0d */ /* low word of iShowLife */
+                int16_t shUnkDF0F;                                       /* 0xdf0f */ /* high word of iShowLife */
+            };
+            int32_t iShowLife;                                             /* 0xdf0d */ /* draw the small life bar (story mode CPUs); tested as an int by vHandleDrawing */
+        };
+        uint32_t iLifeMax;                                                  /* 0xdf11 */ /* maximum life in battle (copy of dwLifeGaugeMax, at least 1) */
+        uint32_t iSpecialGaugeTokens;                                       /* 0xdf15 */ /* special stocks filled */
+        uint32_t iStockMax;                                                 /* 0xdf19 */ /* maximum stocks in battle (copy of iSpecialStockMax); 0 = no special gauge */
+        uint32_t iSpecialGauge;                                             /* 0xdf1d */ /* fill of the current stock, 0..iSpecialMax */
+        uint32_t iSpecialMax;                                               /* 0xdf21 */ /* size of one stock in battle (copy of iSpecialGaugeMax, at least 1) */
+        uint32_t iDamageBar;                                                /* 0xdf25 */ /* recent damage drawn in red after the life bar; shrinks after iDamageBarDelay */
+        uint32_t iDamageBarDelay;                                           /* 0xdf29 */ /* frames before iDamageBar starts shrinking (20 after a hit) */
+        uint32_t iHitFlags;                                                 /* 0xdf2d */ /* this frame: 1 an attack of the player connected, 2 it was a throw */
+        uint32_t iTimesHit;                                                 /* 0xdf31 */ /* this frame: hits received */
+        int32_t iUnkDF35;                                                  /* 0xdf35 */ /* set to 20 when the player spawns, otherwise unused */
+        uint8_t pad_df39[0x1];                                            /* 0xdf39 */ /* unknown */
+        int32_t iUnkDF3A;                                                  /* 0xdf3a */ /* not used by the code */
+        uint8_t pad_df3e[0x1];                                            /* 0xdf3e */ /* unknown */
+        int16_t shUnkDF3F;                                               /* 0xdf3f */ /* not used by the code */
+        int32_t iCurrentXPos;                                              /* 0xdf41 */ /* copy of the player object's x (16.16) */
+        int32_t iCurrentYPos;                                              /* 0xdf45 */ /* copy of the player object's y (16.16) */
+        int32_t iPushBackX;                                                /* 0xdf49 */ /* x push-back (16.16) added to the player object's position on the next move (screen-edge push) */
+        int32_t iFacing;                                                   /* 0xdf4d */ /* facing written when the player turns (1 at spawn for players 1+) */
+        int32_t iTargetFacing;                                             /* 0xdf51 */ /* facing towards the nearest enemy: 1 when it is at a smaller x */
+        uint32_t iLastCommandIdx;                                           /* 0xdf55 */ /* 1-based index of the last command entered */
+        uint8_t pad_df59[0x4];                                            /* 0xdf59 */ /* unknown */
+        int32_t bCpuControlled;                                            /* 0xdf5d */ /* 1 = controlled by the CPU */
+        int32_t iCpuLevel;                                                 /* 0xdf61 */ /* CPU level 0-100 */
+        int32_t iCpuMode;                                                  /* 0xdf65 */ /* CPU behaviour (test-play CPU setting; 1 = normal CPU) */
+        uint32_t pNearestEnemy;                               /* 0xdf69 */ /* nearest enemy player object on the same line (vFindNearestEnemyPlayer) */
+        int32_t iUnkDF6D;                                                  /* 0xdf6d */ /* cleared when the player spawns, otherwise unused */
+        int32_t iUnkDF71;                                                  /* 0xdf71 */ /* cleared when the player spawns, otherwise unused */
+        uint32_t iCpuCommandIdx;                                            /* 0xdf75 */ /* CPU command being entered, 1-based (0 = none) */
+        uint32_t iCpuStepDelay;                                             /* 0xdf79 */ /* frames before the next CPU command step */
+        uint32_t iCpuCommandTimer;                                          /* 0xdf7d */ /* frames before the CPU picks a new command */
+        uint32_t iCpuStepIdx;                                               /* 0xdf81 */ /* current step of the CPU command (kgtSteps index) */
+        uint32_t iCurrentActionCancellableFlag;                             /* 0xdf85 */ /* cancel state of the current skill (2 after a clash) */
+        uint32_t iOnlineLag;                                                /* 0xdf89 */ /* netplay: inputs still owed by a remote peer */
+        uint32_t iInputBufferPos;                                           /* 0xdf8d */ /* netplay: position in giInputBuffer this slot has reached */
+        uint8_t cCancelType;                                              /* 0xdf91 */ /* cancel block copied from script command C (6 bytes): command byte */
+        uint8_t cCancelFlags;                                             /* 0xdf92 */ /* bits 0-2 cancel type, bits 3-5 second condition */
+        uint8_t cCancelLevelMin;                                          /* 0xdf93 */ /* lowest skill level that may cancel */
+        uint16_t wCancelSkillIdx;                                          /* 0xdf94 */ /* the one skill a type-1 cancel allows */
+        uint8_t cCancelLevelMax;                                          /* 0xdf96 */ /* highest skill level that may cancel */
+        int16_t shVarA;                                                  /* 0xdf97 */ /* player variable A (script command V) */
+        int16_t shVarB;                                                  /* 0xdf99 */ /* player variable B */
+        int16_t shVarC;                                                  /* 0xdf9b */ /* player variable C */
+        int16_t shVarD;                                                  /* 0xdf9d */ /* player variable D */
+        int16_t shVarE;                                                  /* 0xdf9f */ /* player variable E */
+        int16_t shVarF;                                                  /* 0xdfa1 */ /* player variable F */
+        int16_t shVarG;                                                  /* 0xdfa3 */ /* player variable G */
+        int16_t shVarH;                                                  /* 0xdfa5 */ /* player variable H */
+        int16_t shVarI;                                                  /* 0xdfa7 */ /* player variable I */
+        int16_t shVarJ;                                                  /* 0xdfa9 */ /* player variable J */
+        int16_t shVarK;                                                  /* 0xdfab */ /* player variable K */
+        int16_t shVarL;                                                  /* 0xdfad */ /* player variable L */
+        int16_t shVarM;                                                  /* 0xdfaf */ /* player variable M */
+        int16_t shVarN;                                                  /* 0xdfb1 */ /* player variable N */
+        int16_t shVarO;                                                  /* 0xdfb3 */ /* player variable O */
+        int16_t shVarP;                                                  /* 0xdfb5 */ /* player variable P */
+        union {
+            uint8_t cEnemyBitmask;                                        /* 0xdfb7 */ /* low byte of iEnemyBitmask */
+            uint32_t iEnemyBitmask;                                         /* 0xdfb7 */ /* bit n set = player n is an enemy */
+        };
+        int32_t iWinPoints;                                                /* 0xdfbb */ /* story mode win points (WinPoint / WP: in the status displays) */
+        uint32_t pMNumberObjs[10];                            /* 0xdfbf */ /* objects created with M numbers 0-9 (O command) */
+        uint32_t iHasCrouchAdvance;                                         /* 0xdfe7 */ /* the crouch advance skill is not empty */
+        uint32_t iHasCrouchRetreat;                                         /* 0xdfeb */ /* the crouch retreat skill is not empty */
+        uint32_t iThrowFlags;                                               /* 0xdfef */ /* throw (RC command) flags | 0x20; 0x10 tested for the edge push */
+        uint8_t pad_dff3[0x4];                                            /* 0xdff3 */ /* unknown */
+        int32_t iThrowOffsetX;                                             /* 0xdff7 */ /* thrown opponent's offset (16.16), set by script command RC */
+        int32_t iThrowOffsetY;                                             /* 0xdffb */ /* 16.16 */
+        uint32_t bUseStoredInput;                                           /* 0xdfff */ /* 1 = hit checks use dwStoredInput (set by script command PS) */
+        union {
+            uint8_t cStoredInput;                                         /* 0xe003 */ /* low byte of dwStoredInput */
+            uint32_t dwStoredInput;                                       /* 0xe003 */ /* input at the moment of a PS stop */
+        };
+        uint32_t iRoundResult;                                              /* 0xe007 */ /* round result: 1 won, 2 lost by KO, 3 lost at time over / draw; 0 = undecided */
+        int32_t iColor;                                                    /* 0xe00b */ /* colour (palette) chosen, -1 = none */
+        uint32_t bImageShown;                                               /* 0xe00f */ /* 1 once the player's script has shown an image (it is drawn/targetable from then on) */
+        union {
+            struct {
+                uint8_t cFlashType;                                       /* 0xe013 */ /* low byte of flash.iType */
+                uint8_t pad_e014[0x3];                                    /* 0xe014 */ /* unknown */
+                uint8_t cFlashRed;                                        /* 0xe017 */ /* low byte of flash.iRed */
+                uint8_t pad_e018[0x3];                                    /* 0xe018 */ /* unknown */
+                uint8_t cFlashGreen;                                      /* 0xe01b */ /* low byte of flash.iGreen */
+                uint8_t pad_e01c[0x3];                                    /* 0xe01c */ /* unknown */
+                uint8_t cFlashBlue;                                       /* 0xe01f */ /* low byte of flash.iBlue */
+                uint8_t pad_e020[0x3];                                    /* 0xe020 */ /* unknown */
+                uint8_t cFlashAlpha;                                      /* 0xe023 */ /* low byte of flash.iAlpha */
+                uint8_t pad_e024[0x3];                                    /* 0xe024 */ /* unknown */
+                uint32_t iFlashTimeLeft;                                    /* 0xe027 */ /* flash.iTimeLeft: frames left; counted down by vProcessEngineObjects */
+                uint8_t cFlashBaseRed;                                    /* 0xe02b */ /* low byte of flash.iBaseRed */
+                uint8_t pad_e02c[0x3];                                    /* 0xe02c */ /* unknown */
+                uint8_t cFlashBaseGreen;                                  /* 0xe02f */ /* low byte of flash.iBaseGreen */
+                uint8_t pad_e030[0x3];                                    /* 0xe030 */ /* unknown */
+                uint8_t cFlashBaseBlue;                                   /* 0xe033 */ /* low byte of flash.iBaseBlue */
+                uint8_t pad_e034[0x3];                                    /* 0xe034 */ /* unknown */
+                uint8_t cFlashBaseAlpha;                                  /* 0xe037 */ /* low byte of flash.iBaseAlpha */
+                uint8_t pad_e038[0x3];                                    /* 0xe038 */ /* unknown */
+                uint8_t cFlashDuration;                                   /* 0xe03b */ /* low byte of flash.iDuration */
+                uint8_t pad_e03c[0x3];                                    /* 0xe03c */ /* unknown */
+            };
+            struct {                                                   /* 0xe013: palette flash set by script command EB */
+                uint32_t iType;                                             /* 0xe013 */ /* 1 smooth, 2 blinking, 3 random */
+                uint32_t iRed, iGreen, iBlue, iAlpha;                       /* 0xe017 */ /* colour to flash to (0..255) */
+                uint32_t iTimeLeft;                                         /* 0xe027 */ /* frames left */
+                uint32_t iBaseRed, iBaseGreen, iBaseBlue, iBaseAlpha;       /* 0xe02b */ /* object colour to return to */
+                uint32_t iDuration;                                         /* 0xe03b */ /* total frames */
+            } flash;                                                   /* palette flash of the player's objects, set by script command EB (battle.c kgtFlash) */
+        };
+    };
     static_assert(sizeof(kgtPallette) == 4);
     static_assert(sizeof(kgtImageHeader) == 20);
     static_assert(sizeof(kgtSkillHeader) == 39);

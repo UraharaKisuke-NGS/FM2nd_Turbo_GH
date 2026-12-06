@@ -1,6 +1,9 @@
+/*
 #include "include/FileLoader.hpp"
+*/
 #include "include/protos.hpp"
-#include "include/LegacyTypes.hpp"
+#include "include/GameEngine.hpp"
+
 struct MyAppState {
     SDL_Window* window = nullptr;
     SDL_GPUDevice* device = nullptr;
@@ -11,11 +14,22 @@ static constexpr uint16_t WIN_WIDTH = 640;
 static constexpr uint16_t WIN_HEIGHT = 480;
 
 int main(int argc, char* argv[]) {
-    //void* app_state = new(MyAppState);
-    //SDL_AppResult res = SDL_AppInit(&app_state,argc,argv);
-    FM2DT::FileLoader loader;
-    loader.LoadLegacyPlayerFile(0,"../../test_assets/Gouki.player");
-    /*if ( res == SDL_APP_CONTINUE) {
+
+    //FM2DT::Turbo::FileLoader loader;
+    //loader.LoadLegacySystemData("../../test_assets/Akuma_Tutorial_Basics.KGT");
+    //loader.LoadLegacyPlayerFile(0,"../../test_assets/Gouki.player");
+    FM2DT::Engine::GameEngine game;
+    bool gameLoaded = game.Init();
+    if (!gameLoaded) {
+        return 0;
+    }
+    auto name = game.GetGameName();
+    if (name.empty()) {
+        return 0;
+    }
+    void* app_state = new(MyAppState);
+    SDL_AppResult res = SDL_AppInit(&app_state,name.data());
+    if ( res == SDL_APP_CONTINUE) {
         bool isRunning = true;
         SDL_Event event;
 
@@ -42,18 +56,22 @@ int main(int argc, char* argv[]) {
         }
     }
     SDL_AppQuit(app_state,res);
-    SDL_Quit();*/
+    SDL_Quit();
     return 0;
 }
 
 // This function runs once at startup
 template<typename T>
-SDL_AppResult SDL_AppInit(T** appstate, int argc, char* argv[])
+SDL_AppResult SDL_AppInit(T** appstate, const char* GameName)
 {
+    if (GameName == nullptr) {
+        SDL_Log("GameName is null");
+        return SDL_APP_FAILURE;
+    }
     //SDL_Log("Init");
     MyAppState* myAppState = new MyAppState();
     *appstate = myAppState;
-    myAppState->window = SDL_CreateWindow("Hello, SDL GPU!", WIN_WIDTH,WIN_HEIGHT,0);
+    myAppState->window = SDL_CreateWindow(GameName, WIN_WIDTH,WIN_HEIGHT,0);
     /*testTex = SDL_CreateGPUTexture(myAppState->device, );*/
     if (myAppState->window == nullptr) {
         SDL_Log("Couldn't create window: %s", SDL_GetError());

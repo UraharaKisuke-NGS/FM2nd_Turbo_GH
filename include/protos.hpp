@@ -13,7 +13,7 @@
 template<typename T>
 void SDL_AppQuit(T* appstate, SDL_AppResult result);
 template<typename T>
-SDL_AppResult SDL_AppInit(T** appstate, int argc, char* argv[]);
+SDL_AppResult SDL_AppInit(T** appstate, const char* pGameName);
 template<typename T>
 SDL_AppResult SDL_AppEvent(T* appstate, SDL_Event* event);
 template<typename T>
