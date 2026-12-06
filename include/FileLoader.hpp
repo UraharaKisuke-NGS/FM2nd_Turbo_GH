@@ -914,7 +914,7 @@ namespace FM2DT::Turbo {
                 return false;
             }
 
-            //TODO Copy needed data from old to new struct -- lots of manual labor....
+
             for (const auto& _name : lTemp.szCharacterNames) {
                 if (strcmp(_name, "") == 0 ) {
                     break;
