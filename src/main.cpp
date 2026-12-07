@@ -1,8 +1,8 @@
 /*
 #include "include/FileLoader.hpp"
 */
-#include "include/protos.hpp"
-#include "include/GameEngine.hpp"
+#include "../include/protos.hpp"
+#include "GameEngine.hpp"
 
 struct MyAppState {
     SDL_Window* window = nullptr;

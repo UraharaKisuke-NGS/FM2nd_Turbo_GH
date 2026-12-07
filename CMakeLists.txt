@@ -24,15 +24,15 @@ if(NOT fpm_FOUND)
     endif()
 endif()
 
-add_executable(${PROJECT_NAME} main.cpp
-        include/Types.hpp
+add_executable(${PROJECT_NAME} src/main.cpp
+        src/structures/updated/global/Types.hpp
         include/SDL_Types_Interface.hpp
-        include/GameEngine.hpp
+        src/GameEngine.hpp
         include/protos.hpp
-        include/LegacyTypes.hpp
-        include/FileLoader.hpp
-        include/BattleTypes.hpp
-        include/AudioLoader.hpp
+        src/structures/legacy/LegacyTypes.hpp
+        src/loaders/FileLoader.hpp
+        src/structures/updated/battle/BattleTypes.hpp
+        src/loaders/AudioLoader.hpp
 )
 
 target_link_libraries(${PROJECT_NAME}  PRIVATE SDL3::SDL3 fpm)

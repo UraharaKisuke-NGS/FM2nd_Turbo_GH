@@ -5,7 +5,7 @@
 #ifndef INC_2DFM2ND_TURBO_GAMEENGINE_HPP
 #define INC_2DFM2ND_TURBO_GAMEENGINE_HPP
 #include <filesystem>
-#include "FileLoader.hpp"
+#include "loaders/FileLoader.hpp"
 namespace FM2DT::Engine {
     class GameEngine {
         // The game engine. Not sure what else to say about that.

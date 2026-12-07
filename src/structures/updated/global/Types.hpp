@@ -11,9 +11,9 @@
 #include <vector>
 
 #include <memory>
-#include "SDL_Types_Interface.hpp"
+#include "../../../include/SDL_Types_Interface.hpp"
 #include "fpm/fixed.hpp"
-#include "BattleTypes.hpp"
+#include "../battle/BattleTypes.hpp"
 
 namespace FM2DT::Turbo{
     using GAMETICK = uint64_t; // Should give players plenty of time to come back from crying

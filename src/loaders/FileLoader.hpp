@@ -4,8 +4,8 @@
 
 #ifndef INC_2DFM2ND_TURBO_FILELOADER_HPP
 #define INC_2DFM2ND_TURBO_FILELOADER_HPP
-#include "Types.hpp"
-#include "LegacyTypes.hpp"
+#include "../structures/updated/global/Types.hpp"
+#include "../structures/legacy/LegacyTypes.hpp"
 #include <map>
 #include <string>
 #include <vector>
